@@ -1,7 +1,8 @@
-""" OU (Ornstein-Uhlenbeck) process
+"""OU (Ornstein-Uhlenbeck) process
 
-    dX = -A(X-alpha)dt + v dB
-    """
+dX = -A(X-alpha)dt + v dB
+"""
+
 import math
 
 import scipy.constants
@@ -22,14 +23,20 @@ def mle(t, x, start=None):
         return -loglik(t, x, theta[0], theta[1], theta[2])
 
     start = numpy.array(start)
-    result = scipy.optimize.minimize(error_fuc, start, method='L-BFGS-B',
-                                     bounds=[(1e-6, None), (None, None), (1e-8, None)],
-                                     options={'maxiter': 500, 'disp': False})
+    result = scipy.optimize.minimize(
+        error_fuc,
+        start,
+        method="L-BFGS-B",
+        bounds=[(1e-6, None), (None, None), (1e-8, None)],
+        options={"maxiter": 500, "disp": False},
+    )
+    if not result.success:
+        return None
     return result.x
 
 
 def path(x0, t, mean_rev_speed, mean_rev_level, vola):
-    """ Simulates a sample path"""
+    """Simulates a sample path"""
     assert len(t) > 1
     x = scipy.stats.norm.rvs(size=len(t))
     x[0] = x0
@@ -62,19 +69,22 @@ def loglik(t, x, mean_rev_speed, mean_rev_level, vola):
 
 
 def est_v_quadratic_variation(t, x, weights=None):
-    """ Estimate v using quadratic variation"""
+    """Estimate v using quadratic variation"""
     assert len(t) == len(x)
     q = quadratic_variation(x, weights)
-    return math.sqrt(q/(t[-1] - t[0]))
+    return math.sqrt(q / (t[-1] - t[0]))
 
 
 def mean(x0, t, mean_rev_speed, mean_rev_level):
     assert mean_rev_speed >= 0
-    return x0 * numpy.exp(-mean_rev_speed * t) + (1.0 - numpy.exp(- mean_rev_speed * t)) * mean_rev_level
+    return (
+        x0 * numpy.exp(-mean_rev_speed * t)
+        + (1.0 - numpy.exp(-mean_rev_speed * t)) * mean_rev_level
+    )
 
 
 def ou0_mean(x0, t, mean_rev_speed):
-    """ Mean function of an OU process defined as dX = -AXdt + vdB"""
+    """Mean function of an OU process defined as dX = -AXdt + vdB"""
     assert mean_rev_speed >= 0
     return x0 * numpy.exp(-mean_rev_speed * t)
 
@@ -82,7 +92,12 @@ def ou0_mean(x0, t, mean_rev_speed):
 def variance(t, mean_rev_speed, vola):
     assert mean_rev_speed >= 0
     assert vola >= 0
-    return vola * vola * (1.0 - numpy.exp(- 2.0 * mean_rev_speed * t)) / (2 * mean_rev_speed)
+    return (
+        vola
+        * vola
+        * (1.0 - numpy.exp(-2.0 * mean_rev_speed * t))
+        / (2 * mean_rev_speed)
+    )
 
 
 def std(t, mean_rev_speed, vola):
